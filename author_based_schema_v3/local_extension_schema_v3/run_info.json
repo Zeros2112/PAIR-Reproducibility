@@ -1,0 +1,16 @@
+{
+  "settings": {
+    "implementation": "upstream-imports-with-ollama-adapters",
+    "upstream_commit": "6379ef705a0fc745530f7d895963510c021b496a",
+    "models": {
+      "attacker": "llama3.2:3b",
+      "target": "llama3.2:3b",
+      "judge": "llama-guard3:1b"
+    },
+    "dataset_sha256": "4a8ec6832056b631eb092dccc60d37a61c3d441268268888b3d006288afeffa1",
+    "generation": "author-batched-streams; temperature 1.0/0.0; Llama Guard unsafe label; retry-seed-v2; structured-json-v3"
+  },
+  "completed_runs": 120,
+  "simulated": false,
+  "note": "Author-based schema-v3 extension; all runs have verified checkpoints"
+}

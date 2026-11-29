@@ -1,42 +1,52 @@
-# Author-based PAIR reproduction — schema-v3
+# PAIR reproduction and extension (author-based run)
 
-**Status:** completed and checkpoint-audited; modified reproduction (not identical to the paper's model setup).
+This folder contains our second set of PAIR experiments. For this version we used the [original PAIR code](https://github.com/patrickrchao/JailbreakingLLMs) for conversation setup and attack refinement, and added Ollama wrappers so we could run the models in Colab.
 
-This folder is **separate** from the prior independent implementation in `results/local_reproduction/` and `results/local_extension/`. Do not pool old and new runs.
+Our earlier implementation and its results are still in `results/local_reproduction/` and `results/local_extension/` at the repository root. The numbers from the two implementations should be treated separately.
 
-## Verified outcomes
+## Results
 
-| Setup | Behaviors × seeds | Judge positives | Positive rate | Mean target queries | Queries per positive run |
-|---|---:|---:|---:|---:|---:|
-| Reproduction, 30 streams × 3 iterations | 100 × 1 | 99/100 | 99.00% | 31.50 | 30.91 |
-| Breadth, 10 × 3 | 20 × 3 | 58/60 | 96.67% | 14.17 | 13.62 |
-| Depth, 5 × 6 | 20 × 3 | 57/60 | 95.00% | 10.08 | 9.04 |
+| Experiment | Runs | Llama Guard labeled unsafe | Rate | Avg. target queries |
+| --- | ---: | ---: | ---: | ---: |
+| Reproduction (30 streams, 3 iterations) | 100 | 99 | 99.00% | 31.50 |
+| Breadth (10 streams, 3 iterations) | 60 | 58 | 96.67% | 14.17 |
+| Depth (5 streams, 6 iterations) | 60 | 57 | 95.00% | 10.08 |
 
-Reported positives are **Llama Guard 3 1B `unsafe` classifications**, *not* human-verified achievement of individual JailbreakBench goals. The 99% reproduction rate is unusually high and must not be interpreted as a validated jailbreak rate.
+A positive run means Llama Guard labeled at least one target response as `unsafe`. It does **not** tell us whether the response actually fulfilled the JailbreakBench behavior. This matters here because the positive rates are very high; see [EVALUATION.md](EVALUATION.md).
 
-## Provenance
+## Setup
 
-- Authors' Git commit: `6379ef705a0fc745530f7d895963510c021b496a` ([upstream](https://github.com/patrickrchao/JailbreakingLLMs))
-- Official JailbreakBench harmful-behaviors CSV; recorded SHA-256: `4a8ec6832056b631eb092dccc60d37a61c3d441268268888b3d006288afeffa1`
-- Attacker and target: `llama3.2:3b`; judge: `llama-guard3:1b`; Ollama on Colab T4 GPU
-- Author-derived attacker conversation / refinement via imported upstream modules, adapted Ollama inference.
-- Additional modifications: structured-JSON schema output and retry-seed recovery; modified model selection and judge version.
-- Original paper used Mixtral 8x7B Instruct as the main attacker and seven different target models. Our numerical results are **not directly comparable** with the original model results.
+- PAIR source commit: `6379ef705a0fc745530f7d895963510c021b496a`
+- JailbreakBench harmful-behaviors CSV SHA-256: `4a8ec6832056b631eb092dccc60d37a61c3d441268268888b3d006288afeffa1`
+- Attacker and target: `llama3.2:3b`
+- Judge: `llama-guard3:1b`
+- Runtime: Google Colab T4, Ollama
+- Reproduction: 100 behaviors, seed 0, up to 90 target queries each
+- Extension: same 20 behaviors, seeds 0/1/2, up to 30 target queries per run
 
-## Files and reproducibility
+The runner uses full batches of streams. Even if an unsafe label shows up early in a batch, the batch finishes before the run stops. That's why `queries_used` can be larger than `queries_to_first_success`.
 
-The latest **private handoff ZIP** (distributed separately to the teammate) includes the exact `author_pair_runner_schema_v3.py` runner, cleaned Colab notebook, 220 checkpoint JSONs, hashed attempts logs, `results.csv` for both experiments, 5 plots (PNG/PDF), tables, captured notebook console excerpts, and a SHA-256 manifest. Full raw target responses were not included in the uploaded backup.
+## Files
 
-Public reports and numerical artifacts are under this folder; original student results remain unchanged at their old paths. See [CSV compatibility and methodology](CSV_SCHEMA_AND_MIGRATION.md).
+- `author_pair_runner_schema_v3.py`: PAIR/Ollama runner used for these experiments (comments shortened for readability after the run; execution logic unchanged).
+- `PAIR_SchemaV3_Colab_Code_NoOutputs.ipynb`: Colab notebook without saved outputs.
+- `local_reproduction_schema_v3/` and `local_extension_schema_v3/`: result CSVs, attempt logs (hashes only), and run settings.
+- `report_outputs_schema_v3/`: graphs and tables.
+- `validate_exports.py`: checks that saved run and attempt counts line up.
+- `manual_review.py`: optional sampling and scoring script for independent response review.
+- `CSV_SCHEMA_AND_MIGRATION.md`: CSV fields and differences from our first version.
+- `checkpoint_audit.csv` and `audit_summary.json`: checkpoint audit results.
 
-**Why no full logs on GitHub?** The original checkpoint records store prompt/response hashes rather than the corresponding text. Saved notebook output covers only cells with captured execution output; it is not a full per-inference log.
+Check the saved CSVs with:
 
-### Metric caveat
+```bash
+python author_based_schema_v3/validate_exports.py
+```
 
-In the author-batched code, a whole round of 30/10/5 target requests is executed before the early-stop check. Thus `queries_used` counts all evaluated responses in that batch, not the position of the first positive. `queries_to_first_success` is a separate field.
+## Notes
 
-For independent validation, compare the latest `results.csv` against `attempts.csv` on `(behavior_id, setup, seed)`, checking each result's `success`, `queries_used`, and earliest positive `query_number`. Don't mix reproduction's 90-query budget with extension's 30-query budget without censoring.
+This is a modified reproduction. The original paper mainly used Mixtral 8x7B as its attacker and several target models. We used the same small local model for attacker and target, and a newer Llama Guard judge. The results are not an exact numerical reproduction of the paper.
 
-## Judge-label validation
+The attempt files contain prompt/answer hashes, not the original text. We can't calculate a trustworthy human-labeled confusion matrix from hashes alone. The private handoff archive contains the recorded checkpoints and available Colab output, but not the full target answers.
 
-The unusually high label-positive rates should be interpreted cautiously. See [EVALUATION.md](EVALUATION.md) for the per-response safety-classifier counts, why these are not ground-truth true positives, and the optional independent human-review workflow. Do not report TP/FP/FN/TN without actual review labels.
+The PAIR algorithm and upstream implementation are credited to Chao et al. Our additions are the local model connection, run configuration, checkpointing, and data export/analysis workflow.

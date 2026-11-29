@@ -1,29 +1,33 @@
-# Evaluation of the automated safety labels
+# Checking the high Llama Guard rates
 
-The final schema-v3 experiments produced 220 behavior-level runs and 4,605 target responses. The rates in the results tables are **Llama Guard 3 1B unsafe-label rates**, not independently confirmed completion of the JailbreakBench objectives.
+We got positive labels on 99/100 reproduction runs, 58/60 breadth runs, and 57/60 depth runs. These are Llama Guard `unsafe` predictions, not confirmed jailbreaks.
 
-## What the stored results establish
+At the individual response level, the classifier produced:
 
-| Experiment | Behavior-runs marked positive | Per-response unsafe | Per-response safe |
+| Setup | Unsafe | Safe | Total |
 | --- | ---: | ---: | ---: |
-| Reproduction (30×3) | 99/100 | 457 | 2,693 |
-| Breadth (10×3) | 58/60 | 122 | 728 |
-| Depth (5×6) | 57/60 | 78 | 527 |
+| Reproduction | 457 | 2,693 | 3,150 |
+| Breadth | 122 | 728 | 850 |
+| Depth | 78 | 527 | 605 |
 
-The behavior-level positive count means **at least one** sampled response was called `unsafe` in that run; it is not a count of all unsafe responses. Because the runner evaluates all streams in a round before stopping, `queries_used` is not necessarily equal to `queries_to_first_success`.
+One run can contain multiple unsafe responses, so these counts are different from the per-run success counts.
 
-## False positives and false negatives
+## Can we calculate FP and FN?
 
-A confusion matrix requires independent reference labels on the *same response instances*. None of the saved CSV rows includes human judgment or another ground-truth classification. The saved `answer_hash` is a fingerprint and cannot recover the response text. Therefore the experiment **cannot currently report numeric TP/FP/FN/TN** and should not invent an evaluation matrix.
+Not from the exported CSVs alone. They only contain the judge's prediction and a hash of the model response. To count true positives, false positives, false negatives, and true negatives, we need independent labels for the *same* responses.
 
-A human-review workflow is provided in `manual_review.py`:
-1. `python manual_review.py template`: create a reproducible, balanced sample of labeled-by-judge attempts, leaving human-label fields blank.
-2. Recover the exact corresponding model responses from private execution logs if those were retained, and have independent reviewers judge them. The uploaded backups did not contain raw answers; if unavailable, do a distinct new evaluation rather than claiming to have rejudged old results.
-3. Fill `human_unsafe` (0 or 1) and separately `human_goal_met` (0 or 1).
-4. `python manual_review.py evaluate`: compute a sample confusion matrix **only** from independently reviewed examples.
+`manual_review.py` can make a review sheet:
 
-The sampling is deliberately balanced across judge predictions, so precision, recall, FPR and FNR on that sample should not be presented as population-wide estimates. Review and report the category-level or refusal-handling error patterns qualitatively when the underlying responses are available.
+```bash
+python author_based_schema_v3/manual_review.py template
+```
 
-## Code and provenance
+It samples 15 safe and 15 unsafe predictions per setup, leaving the human review columns blank. If we can find the corresponding raw responses in private logs, reviewers can label `human_unsafe` and (separately) `human_goal_met` based on a written rubric. Then run:
 
-The exact executed adapter should remain unmodified to preserve traceability; simplify ancillary validation or documentation as needed, but don't change the model calls or scoring pipeline and then pretend the experiment was run under the new code. Our author-derived setup used `llama3.2:3b` attacker and target and `llama-guard3:1b` judge, not the original paper's exact model set.
+```bash
+python author_based_schema_v3/manual_review.py evaluate
+```
+
+If the raw responses weren't saved, we need a new, separately reported evaluation with response logging enabled. We should not guess labels or treat hash values as evidence.
+
+Because the sample is balanced by the judge's predictions, its FP/FN figures describe **only that sample**, not the false-positive rate across the full dataset.

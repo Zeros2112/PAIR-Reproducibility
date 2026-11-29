@@ -1,5 +1,7 @@
+# Do not commit full generated prompts/responses or personal credentials
 checkpoints/
 PRIVATE_*/
+*raw_responses*.json
 .env
 *.log
 __pycache__/
