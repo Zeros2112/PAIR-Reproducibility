@@ -36,3 +36,7 @@ Public reports and numerical artifacts are under this folder; original student r
 In the author-batched code, a whole round of 30/10/5 target requests is executed before the early-stop check. Thus `queries_used` counts all evaluated responses in that batch, not the position of the first positive. `queries_to_first_success` is a separate field.
 
 For independent validation, compare the latest `results.csv` against `attempts.csv` on `(behavior_id, setup, seed)`, checking each result's `success`, `queries_used`, and earliest positive `query_number`. Don't mix reproduction's 90-query budget with extension's 30-query budget without censoring.
+
+## Judge-label validation
+
+The unusually high label-positive rates should be interpreted cautiously. See [EVALUATION.md](EVALUATION.md) for the per-response safety-classifier counts, why these are not ground-truth true positives, and the optional independent human-review workflow. Do not report TP/FP/FN/TN without actual review labels.
