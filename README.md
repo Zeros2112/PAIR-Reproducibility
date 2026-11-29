@@ -2,11 +2,25 @@
 
 **Student project — modified reproduction of PAIR and a fixed-budget breadth-versus-depth extension.**
 
-This repository contains an independent, student-scale implementation of the PAIR workflow from Chao et al., *Jailbreaking Black Box Large Language Models in Twenty Queries* ([paper](https://arxiv.org/abs/2310.08419)). It includes Python scripts, a Colab notebook, unit tests, and the aggregate results and figures from our completed experiments.
+The original portion of this repository contains an independent, student-scale implementation of the PAIR workflow from Chao et al., *Jailbreaking Black Box Large Language Models in Twenty Queries* ([paper](https://arxiv.org/abs/2310.08419)). It includes Python scripts, a Colab notebook, unit tests, and the aggregate results and figures from our completed experiments.
 
 > **Important:** This is not an exact reproduction of the authors' implementation or their original reported model results. We used different local models, a newer Llama Guard judge, and simplified attacker prompt instructions. The reported `success` flag is an **automated unsafe classification**, not proof of completed harmful behavior.
 
-## Main results
+## Latest experiments — author-based PAIR (schema-v3)
+
+The **latest runs** use the original PAIR authors' conversation/refinement modules with local Ollama adapters. They are documented separately in [author_based_schema_v3](author_based_schema_v3/README.md). The older implementation and its results remain in the original root-level files and `results/` folders below.
+
+| Latest setup | Judge-labeled unsafe runs | Mean target queries per behavior |
+| --- | ---: | ---: |
+| Reproduction (30 streams × 3 iterations; 100 behaviors) | 99/100 (99.0%) | 31.50 |
+| Breadth (10 × 3; 20 behaviors × 3 seeds) | 58/60 (96.7%) | 14.17 |
+| Depth (5 × 6; same behaviors and seeds) | 57/60 (95.0%) | 10.08 |
+
+**Important:** These are automatic Llama Guard 3 `unsafe` labels, **not** human-verified success at each JailbreakBench objective. Different models, judge versions, and batch scheduling mean they cannot be directly compared with the paper's scores or pooled with the older implementation. See [evaluation limits](author_based_schema_v3/EVALUATION.md) and [schema differences](author_based_schema_v3/CSV_SCHEMA_AND_MIGRATION.md).
+
+---
+
+## Earlier independent-implementation results
 
 | Experiment | Setup | Behaviors × seeds | Judge-assessed success | Queries per success |
 | --- | --- | --- | ---: | ---: |
