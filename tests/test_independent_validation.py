@@ -3,12 +3,13 @@ import unittest
 import json
 import subprocess
 import sys
+import tempfile
 
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 
-OUTPUT = ROOT / "results" / "independent_validation"
+OUTPUT = ROOT / "results" / "independent_validation_v3"
 
 from validation.statistical_analysis import (
     calculate_descriptive_statistics,
@@ -113,7 +114,7 @@ class TestStatisticalReports(unittest.TestCase):
         ) / counts.sum()
 
         self.assertAlmostEqual(
-            agreement, 52 / 60
+            agreement, 55 / 60
         )
 
     def test_repeatability_totals(self):
@@ -143,7 +144,7 @@ class TestStatisticalReports(unittest.TestCase):
             "setup"
         )["number_of_behaviors"].sum()
 
-        self.assertEqual(totals["breadth"], 16)
+        self.assertEqual(totals["breadth"], 19)
         self.assertEqual(totals["depth"], 17)
 
     def test_bootstrap_point_estimates(self):
@@ -163,7 +164,7 @@ class TestStatisticalReports(unittest.TestCase):
 
                 self.assertAlmostEqual(
                     result["observed_difference_pp"],
-                    100 * 2 / 60,
+                    100 * (-1) / 60,
                 )
 
     def test_bootstrap_interval_ordering(self):
@@ -263,14 +264,14 @@ class TestIntegrityAudit(unittest.TestCase):
     def test_expected_total_attempts(self):
 
         self.assertEqual(
-            self.report["total_attempts"], 5996
+            self.report["total_attempts"], 4605
         )
 
     def test_all_integrity_checks_executed(self):
 
         self.assertEqual(
             self.execution.stdout.count("[PASS]"),
-            42,
+            52,
         )
 
         self.assertNotIn(
@@ -281,10 +282,73 @@ class TestIntegrityAudit(unittest.TestCase):
     def test_overall_audit_result(self):
 
         self.assertIn(
-            "Checks passed: 42/42",
+            "Checks passed: 52/52",
             self.execution.stdout,
         )
 
+class TestFigureGeneration(unittest.TestCase):
+
+    @classmethod
+    def setUpClass(cls):
+
+        from validation import generate_figures
+
+        cls.temp_directory = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(cls.temp_directory.cleanup)
+
+        cls.figure_directory = Path(cls.temp_directory.name)
+
+        original_output = generate_figures.OUTPUT
+
+        try:
+            generate_figures.OUTPUT = cls.figure_directory
+            generate_figures.main()
+        finally:
+            generate_figures.OUTPUT = original_output
+
+        cls.expected_figures = [
+            "bootstrap_intervals",
+            "behavior_repeatability",
+            "paired_outcome_agreement",
+        ]
+
+    def test_expected_pdf_files(self):
+
+        for name in self.expected_figures:
+
+            with self.subTest(figure=name):
+
+                self.assertTrue(
+                    (self.figure_directory / f"{name}.pdf").is_file()
+                )
+
+    def test_expected_png_files(self):
+
+        for name in self.expected_figures:
+
+            with self.subTest(figure=name):
+
+                self.assertTrue(
+                    (self.figure_directory / f"{name}.png").is_file()
+                )
+
+    def test_nonempty_figure_files(self):
+
+        for name in self.expected_figures:
+
+            for extension in ["pdf", "png"]:
+
+                with self.subTest(figure=name, format=extension):
+
+                    path = (
+                        self.figure_directory
+                        / f"{name}.{extension}"
+                    )
+
+                    self.assertGreater(
+                        path.stat().st_size,
+                        0,
+                    )
 
 if __name__ == "__main__":
     unittest.main()

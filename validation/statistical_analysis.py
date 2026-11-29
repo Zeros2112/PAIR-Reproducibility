@@ -5,10 +5,12 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 
-OUTPUT = ROOT / "results" / "independent_validation"
+DATA_ROOT = ROOT / "author_based_schema_v3"
 
-REPRODUCTION = ROOT / "results" / "local_reproduction"
-EXTENSION = ROOT / "results" / "local_extension"
+OUTPUT = ROOT / "results" / "independent_validation_v3"
+
+REPRODUCTION = DATA_ROOT / "local_reproduction_schema_v3"
+EXTENSION = DATA_ROOT / "local_extension_schema_v3"
 
 
 def load_results(folder):
@@ -21,6 +23,11 @@ def load_results(folder):
 
 
 def calculate_descriptive_statistics(results):
+
+    # Schema V3 query counts include completed batches.
+    # These statistics describe recorded query consumption.
+    # They should not be interpreted as directly comparable
+    # with the sequential query counts from the earlier version.
 
     summaries = []
 

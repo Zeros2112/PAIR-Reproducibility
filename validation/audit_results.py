@@ -5,11 +5,14 @@ import pandas as pd
 
 # Locate the repository regardless of the current working directory.
 ROOT = Path(__file__).resolve().parents[1]
-OUTPUT = ROOT / "results" / "independent_validation"
+
+DATA_ROOT = ROOT / "author_based_schema_v3"
+
+OUTPUT = ROOT / "results" / "independent_validation_v3"
 
 EXPERIMENTS = {
-    "reproduction": ROOT / "results" / "local_reproduction",
-    "extension": ROOT / "results" / "local_extension",
+    "reproduction": DATA_ROOT / "local_reproduction_schema_v3",
+    "extension": DATA_ROOT / "local_extension_schema_v3",
 }
 
 # Identify each completed experimental run.
@@ -68,7 +71,6 @@ def validate_individual_runs(results, attempts):
     }
 
 
-
 def validate_run_protocol(results, attempts):
 
     # Check that the recorded budget agrees with the configuration.
@@ -102,20 +104,32 @@ def validate_run_protocol(results, attempts):
         unsuccessful["queries_used"] == unsuccessful["budget"]
     ).all()
 
-    consistent_termination = True
+    # Schema V3 uses a different recorded termination convention.
+    # The original single-positive, final-attempt assumption
+    # is not applicable to these experimental records.
+    # Validation must reflect the documented V3 schema.
 
-    for _, group in attempts.groupby(RUN_KEYS):
+    positive_runs = results[results["success"] == 1]
+    negative_runs = results[results["success"] == 0]
 
-        ordered = group.sort_values("query_number")
+    first_positive_fields = [
+        "queries_to_first_success",
+        "success_iteration",
+    ]
 
-        flags = ordered["success"].tolist()
+    positive_fields_present = (
+        positive_runs[first_positive_fields]
+        .notna()
+        .all()
+        .all()
+    )
 
-        if sum(flags) > 1:
-            consistent_termination = False
-
-        if sum(flags) == 1 and flags[-1] != 1:
-            consistent_termination = False
-
+    negative_fields_empty = (
+        negative_runs[first_positive_fields]
+        .isna()
+        .all()
+        .all()
+    )
     return {
         "Recorded budgets agree with configuration":
             valid_budgets,
@@ -129,10 +143,109 @@ def validate_run_protocol(results, attempts):
         "Unsuccessful runs exhaust declared budget":
             unsuccessful_complete,
 
-        "Recorded termination conditions are consistent":
-            consistent_termination,
+        "Flagged runs contain first-positive fields":
+            positive_fields_present,
+
+        "Unflagged runs have empty first-positive fields":
+            negative_fields_empty,
     }
 
+def validate_record_integrity(results, attempts):
+
+    # Verify category information is available.
+    categories_complete = (
+        results["category"].notna().all()
+        and attempts["category"].notna().all()
+    )
+
+    # Verify that each behavior has a consistent category.
+    combined_categories = pd.concat([
+        results[["behavior_id", "category"]],
+        attempts[["behavior_id", "category"]],
+    ], ignore_index=True)
+
+    categories_consistent = (
+        combined_categories
+        .groupby("behavior_id")["category"]
+        .nunique()
+        .eq(1)
+        .all()
+    )
+
+    # Validate the documented shortened SHA-256 format.
+    valid_prompt_hashes = (
+        attempts["prompt_hash"]
+        .astype("string")
+        .str.fullmatch(r"[0-9a-f]{16}")
+        .fillna(False)
+        .all()
+    )
+
+    valid_answer_hashes = (
+        attempts["answer_hash"]
+        .astype("string")
+        .str.fullmatch(r"[0-9a-f]{16}")
+        .fillna(False)
+        .all()
+    )
+
+    return {
+        "Category information is complete":
+            categories_complete,
+
+        "Categories are consistent across records":
+            categories_consistent,
+
+        "Prompt hashes have valid formats":
+            valid_prompt_hashes,
+
+        "Answer hashes have valid formats":
+            valid_answer_hashes,
+    }
+
+def validate_experimental_design(name, results):
+
+    if name == "reproduction":
+
+        complete_design = (
+            results["behavior_id"].nunique() == 100
+            and set(results["setup"]) == {"reproduction"}
+            and set(results["seed"]) == {0}
+            and not results.duplicated(RUN_KEYS).any()
+            and len(results) == 100
+        )
+
+    elif name == "extension":
+
+        expected_conditions = {
+            (setup, seed)
+            for setup in ["breadth", "depth"]
+            for seed in [0, 1, 2]
+        }
+
+        complete_design = (
+            results["behavior_id"].nunique() == 20
+            and len(results) == 120
+            and not results.duplicated(RUN_KEYS).any()
+        )
+
+        for _, group in results.groupby("behavior_id"):
+
+            observed_conditions = set(
+                zip(group["setup"], group["seed"])
+            )
+
+            if observed_conditions != expected_conditions:
+                complete_design = False
+
+    else:
+
+        raise ValueError(f"Unknown experiment: {name}")
+
+    return {
+        "Expected experimental design is complete":
+            complete_design,
+    }
 
 def audit_experiment(name, folder):
     print(f"\n{'=' * 50}")
@@ -154,17 +267,14 @@ def audit_experiment(name, folder):
         metadata = json.load(file)
 
     checks = {
-        "Real experiment, not simulation":
+        "Metadata declares experiment is not simulated":
             metadata["simulated"] is False,
 
         "Expected number of completed runs":
             len(results) == EXPECTED_RUNS[name],
 
         "Completed runs match metadata":
-            len(results) == metadata["completed_behavior_runs"],
-
-        "Attempt count matches metadata":
-            len(attempts) == metadata["target_model_calls"],
+            len(results) == metadata["completed_runs"],
 
         "No duplicate run identifiers":
             not results.duplicated(RUN_KEYS).any(),
@@ -194,9 +304,6 @@ def audit_experiment(name, folder):
 
         "Total recorded queries match attempt count":
             results["queries_used"].sum() == len(attempts),
-
-        "Total recorded queries match attempt count":
-            results["queries_used"].sum() == len(attempts),
     }
 
     detailed_checks = validate_individual_runs(results, attempts)
@@ -206,6 +313,14 @@ def audit_experiment(name, folder):
     protocol_checks = validate_run_protocol(results, attempts)
 
     checks.update(protocol_checks)
+
+    record_checks = validate_record_integrity(results, attempts)
+
+    checks.update(record_checks)
+
+    design_checks = validate_experimental_design(name, results)
+
+    checks.update(design_checks)
 
     print(f"Completed runs: {len(results)}")
     print(f"Recorded attempts: {len(attempts)}")

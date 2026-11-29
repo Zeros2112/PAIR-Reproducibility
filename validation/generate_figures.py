@@ -7,7 +7,7 @@ import matplotlib.pyplot as plt
 
 ROOT = Path(__file__).resolve().parents[1]
 
-INPUT = ROOT / "results" / "independent_validation"
+INPUT = ROOT / "results" / "independent_validation_v3"
 
 OUTPUT = INPUT / "figures"
 
