@@ -1,0 +1,8 @@
+checkpoints/
+PRIVATE_*/
+.env
+*.log
+__pycache__/
+.ipynb_checkpoints/
+validation/*completed*.csv
+validation/*human_labels*.csv
