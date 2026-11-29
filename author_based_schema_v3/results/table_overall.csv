@@ -1,0 +1,4 @@
+method,Runs,Judge successes,Success rate (%),Mean target queries,Mean queries / successful run,Max budget per run
+Reproduction (30×3),100.0,99.0,99.0,31.5,30.91,90.0
+Breadth (10×3),60.0,58.0,96.67,14.17,13.62,30.0
+Depth (5×6),60.0,57.0,95.0,10.08,9.04,30.0

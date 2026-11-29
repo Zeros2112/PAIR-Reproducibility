@@ -1,0 +1,10 @@
+# Do not commit full generated prompts/responses or personal credentials
+checkpoints/
+PRIVATE_*/
+*raw_responses*.json
+.env
+*.log
+__pycache__/
+.ipynb_checkpoints/
+validation/*completed*.csv
+validation/*human_labels*.csv
