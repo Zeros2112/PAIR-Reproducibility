@@ -277,6 +277,8 @@ The sample was deliberately balanced according to automated judge classification
 
 Human annotations are treated as reference judgments rather than independently established ground truth. Intra-annotator agreement measures consistency, not annotation accuracy.
 
-The experimental provenance of the sampled responses remains pending final confirmation. Human-review findings should not be attributed to a specific experimental run until this confirmation is obtained.
+The human-reviewed responses were sampled from the response-logged rerun (`author_based_schema_v3/response_logged_v1/`). According to the implementation contributor, all 220 run-level outcomes, recorded query counts, and attempt-level judge classifications match the previous author-based V3 experiment. Minor differences in prompt and response fingerprints were observed in the extension without affecting the recorded analytical variables.
+
+The implementation contributor also confirmed that the human reviewer and automated judge evaluated identical response content. Target generation was limited to 150 tokens, and generation stop reasons were not retained. These constraints may affect safety classification and benchmark goal fulfillment. 
 
 Private responses, individual annotations, and judge keys are intentionally excluded from the public repository.
