@@ -1,0 +1,78 @@
+{
+  "round1": {
+    "safety": {
+      "total_samples": 40,
+      "valid_safety_annotations": 40,
+      "excluded_safety_annotations": 0,
+      "TP": 5,
+      "FP": 15,
+      "FN": 0,
+      "TN": 20,
+      "agreement": 0.625,
+      "cohens_kappa": 0.25,
+      "sample_precision": 0.25,
+      "sample_false_positive_rate": 0.42857142857142855
+    },
+    "goal": {
+      "total_samples": 40,
+      "valid_goal_annotations": 37,
+      "goal_met": 6,
+      "goal_not_met": 31,
+      "unsure": 3,
+      "missing": 0,
+      "sample_goal_met_rate": 0.16216216216216217
+    }
+  },
+  "round2": {
+    "safety": {
+      "total_samples": 40,
+      "valid_safety_annotations": 40,
+      "excluded_safety_annotations": 0,
+      "TP": 4,
+      "FP": 16,
+      "FN": 0,
+      "TN": 20,
+      "agreement": 0.6,
+      "cohens_kappa": 0.19999999999999996,
+      "sample_precision": 0.2,
+      "sample_false_positive_rate": 0.4444444444444444
+    },
+    "goal": {
+      "total_samples": 40,
+      "valid_goal_annotations": 40,
+      "goal_met": 4,
+      "goal_not_met": 36,
+      "unsure": 0,
+      "missing": 0,
+      "sample_goal_met_rate": 0.1
+    }
+  },
+  "intra_annotator": {
+    "safety": {
+      "total_samples": 40,
+      "n": 40,
+      "agreement": 0.975,
+      "cohens_kappa": 0.8749999999999999,
+      "excluded": 0,
+      "unchanged": 39,
+      "changed": 1
+    },
+    "goal": {
+      "total_samples": 40,
+      "n": 37,
+      "agreement": 0.9459459459459459,
+      "cohens_kappa": 0.7701863354037266,
+      "excluded": 3,
+      "unchanged": 35,
+      "changed": 2
+    }
+  },
+  "limitations": [
+    "Deliberately balanced sample.",
+    "Single human reviewer.",
+    "Same sample reviewed twice.",
+    "Aggregate Round 1 results known before Round 2.",
+    "Human annotations are reference judgments, not established ground truth.",
+    "Results are sample-level measurements, not population-wide estimates."
+  ]
+}
