@@ -1,0 +1,4 @@
+setup,behaviors,success_within_30,rate_within_30
+breadth,20,19,95.0
+depth,20,20,100.0
+reproduction,20,20,100.0

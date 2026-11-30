@@ -1,0 +1,28 @@
+{
+  "rerun_complete": true,
+  "checkpoint_private_pairs": 220,
+  "private_response_fingerprints_checked": 4605,
+  "private_response_fingerprint_mismatches": 0,
+  "human_validation_complete": false,
+  "models": [
+    "llama3.2:3b",
+    "llama-guard3:1b"
+  ],
+  "upstream_commit": "6379ef705a0fc745530f7d895963510c021b496a",
+  "dataset_sha256": "4a8ec6832056b631eb092dccc60d37a61c3d441268268888b3d006288afeffa1",
+  "reproduction": {
+    "runs": 100,
+    "positive": 99,
+    "responses": 3150
+  },
+  "breadth": {
+    "runs": 60,
+    "positive": 58,
+    "responses": 850
+  },
+  "depth": {
+    "runs": 60,
+    "positive": 57,
+    "responses": 605
+  }
+}
