@@ -1,0 +1,5 @@
+PRIVATE_*/
+checkpoints/
+*.zip
+*.log
+.env

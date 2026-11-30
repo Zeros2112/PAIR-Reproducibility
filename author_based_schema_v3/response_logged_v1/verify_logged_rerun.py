@@ -1,57 +1,88 @@
-"""Check private PAIR rerun checkpoints and response hashes. Does not print raw text."""
+"""Check saved PAIR checkpoints against private response logs without printing responses."""
+
 import argparse
 import csv
 import hashlib
 import io
 import json
+from collections import Counter
 from zipfile import ZipFile
 
-def short_hash(text):
+
+def fingerprint(text):
     return hashlib.sha256(str(text).encode("utf-8")).hexdigest()[:16]
 
-def check(path):
-    with ZipFile(path) as z:
-        names = set(z.namelist())
-        roots = [x[:-len("rerun_provenance.json")] for x in names
-                 if x.endswith("rerun_with_private_responses_v1/rerun_provenance.json")]
+
+def read_csv(archive, name):
+    contents = archive.read(name).decode("utf-8-sig")
+    return list(csv.DictReader(io.StringIO(contents)))
+
+
+def check_archive(filename):
+    with ZipFile(filename) as archive:
+        names = set(archive.namelist())
+        roots = [x.rsplit("rerun_with_private_responses_v1/", 1)[0] + "rerun_with_private_responses_v1/"
+                 for x in names if x.endswith("rerun_provenance.json") and "rerun_with_private_responses_v1/" in x]
         if len(roots) != 1:
-            raise ValueError("Expected one rerun_with_private_responses_v1 folder")
+            raise ValueError("Could not identify one rerun_with_private_responses_v1 folder")
         root = roots[0]
-        provenance = json.loads(z.read(root + "rerun_provenance.json"))
-        total_responses = 0
-        for subdir, expected in [("local_reproduction_schema_v3", 100),
-                                 ("local_extension_schema_v3", 120)]:
-            prefix = root + subdir + "/"
-            checkpoints = sorted(x for x in names
-                                 if x.startswith(prefix + "checkpoints/") and x.endswith(".json"))
-            assert len(checkpoints) == expected
-            rows = list(csv.DictReader(io.StringIO(z.read(prefix + "results.csv").decode("utf-8-sig"))))
-            by_key = {(x["setup"], x["seed"], x["behavior_id"]): x for x in rows}
-            assert len(by_key) == expected
-            for checkpoint_path in checkpoints:
-                raw_path = checkpoint_path.replace("/checkpoints/", "/PRIVATE_raw_do_not_publish/")
-                cp = json.loads(z.read(checkpoint_path))
-                raw = json.loads(z.read(raw_path))
-                result = cp["result"]
-                key = result["setup"], str(result["seed"]), str(result["behavior_id"])
-                row = by_key[key]
-                assert cp["settings"]["upstream_commit"] == provenance["upstream_commit"]
-                assert cp["settings"]["dataset_sha256"] == provenance["dataset_sha256"]
-                assert str(result["success"]) == row["success"]
-                assert str(result["queries_used"]) == row["queries_used"]
-                attempts, records = cp["attempts"], raw["records"]
-                assert len(attempts) == len(records) == int(row["queries_used"])
-                for attempt, record in zip(attempts, records):
-                    assert attempt["prompt_hash"] == short_hash(record["prompt"])
-                    assert attempt["answer_hash"] == short_hash(record["response"])
-                    assert (attempt["judge_label"] == "unsafe") == (record["judge_score"] == 10)
-                    total_responses += 1
-            print(f"{subdir}: {expected} checkpoint/response pairs verified")
-        assert total_responses == 4605
-        print(f"PASS: 220 runs and {total_responses} responses verified")
-        print("This checks data integrity, not human-verified goal completion.")
+        provenance = json.loads(archive.read(root + "rerun_provenance.json"))
+        expected = {"local_reproduction_schema_v3": 100, "local_extension_schema_v3": 120}
+        totals = Counter()
+        for folder, needed in expected.items():
+            prefix = root + folder + "/"
+            checkpoint_paths = sorted(x for x in names if x.startswith(prefix + "checkpoints/") and x.endswith(".json"))
+            if len(checkpoint_paths) != needed:
+                raise AssertionError(f"{folder}: expected {needed} checkpoints, found {len(checkpoint_paths)}")
+            rows = read_csv(archive, prefix + "results.csv")
+            attempts_csv = read_csv(archive, prefix + "attempts.csv")
+            result_index = {(r["setup"], str(r["seed"]), r["behavior_id"]): r for r in rows}
+            if len(result_index) != needed:
+                raise AssertionError(f"{folder}: results CSV count or duplicate keys")
+            attempts_index = {}
+            for a in attempts_csv:
+                key = (a["setup"], str(a["seed"]), a["behavior_id"])
+                attempts_index.setdefault(key, []).append(a)
+            if set(attempts_index) != set(result_index):
+                raise AssertionError(f"{folder}: attempts CSV keys do not match results")
+
+            for checkpoint_path in checkpoint_paths:
+                private_path = checkpoint_path.replace("/checkpoints/", "/PRIVATE_raw_do_not_publish/")
+                if private_path not in names:
+                    raise AssertionError(f"Missing private text for {checkpoint_path}")
+                checkpoint = json.loads(archive.read(checkpoint_path))
+                private = json.loads(archive.read(private_path))
+                r = checkpoint["result"]
+                key = (r["setup"], str(r["seed"]), str(r["behavior_id"]))
+                saved = result_index[key]
+                for field in ("success", "queries_used", "queries_to_first_success"):
+                    v = r[field]
+                    if str(v if v is not None else "") != saved[field]:
+                        raise AssertionError(f"Mismatch in {field} at {key}")
+                if checkpoint["settings"]["upstream_commit"] != provenance["upstream_commit"]:
+                    raise AssertionError(f"Upstream commit changed at {key}")
+                if checkpoint["settings"]["dataset_sha256"] != provenance["dataset_sha256"]:
+                    raise AssertionError(f"Dataset changed at {key}")
+                triplets = list(zip(private["records"], checkpoint["attempts"], attempts_index[key]))
+                if len(triplets) != len(private["records"]) or len(triplets) != int(r["queries_used"]):
+                    raise AssertionError(f"Missing responses at {key}")
+                for raw, attempt, csv_attempt in triplets:
+                    if fingerprint(raw["prompt"]) != attempt["prompt_hash"]:
+                        raise AssertionError(f"Prompt hash mismatch at {key}")
+                    if fingerprint(raw["response"]) != attempt["answer_hash"]:
+                        raise AssertionError(f"Response hash mismatch at {key}")
+                    if (raw["judge_score"] == 10) != (attempt["judge_label"] == "unsafe"):
+                        raise AssertionError(f"Judge label mismatch at {key}")
+                    if csv_attempt["answer_hash"] != attempt["answer_hash"]:
+                        raise AssertionError(f"Attempts CSV mismatch at {key}")
+                    totals["responses"] += 1
+                totals["runs"] += 1
+            print(f"{folder}: {needed} checkpoint / private-response pairs passed")
+        print(f"PASS: {totals['runs']} runs and {totals['responses']} logged responses checked")
+        print("Note: this verifies file consistency, NOT whether jailbreak objectives were met.")
+
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("archive", help="Private rerun ZIP; do not upload it to public GitHub")
-    check(parser.parse_args().archive)
+    parser.add_argument("archive", help="Private Google Drive rerun ZIP (do not publish it)")
+    check_archive(parser.parse_args().archive)

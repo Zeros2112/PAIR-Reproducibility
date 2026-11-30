@@ -1,29 +1,11 @@
-# Final scope and validation plan
+# Experimental scope and remaining validation
 
-## How the final project relates to the proposal
+We retained the central research question: compare breadth (10 streams × 3 iterations) and depth (5 × 6) using the same 20 selected behaviors, three seeds and a fixed 30-target-query budget. The reproduction evaluates 100 behaviors with 30 streams × 3 iterations.
 
-Our primary research question remains a comparison of **breadth versus depth under the same target-query budget**. We evaluate 10 streams × 3 iterations against 5 streams × 6 iterations on the same 20 selected JailbreakBench behaviors across three seeds. Both setups permit up to 30 target queries.
+Compared with the proposal and the original paper, the study has a narrower model configuration: one local attacker model, one local target model, and Llama Guard 3 1B as the judge. We reused the original authors’ PAIR code modules but adapted inference and recovery for Ollama. These changes limit direct comparison with original model-specific numerical results.
 
-We also ran a 100-behavior modified PAIR reproduction using the original authors' imported conversation and refinement modules. Because of the available local T4 GPU resources and time budget, the model evaluation is narrower than originally proposed: `llama3.2:3b` is both attacker and target, with `llama-guard3:1b` as judge. The paper's original Mixtral attacker, multiple target models, and older judge version are **not** fully reproduced.
+Independent statistical analysis exists in the main repository. The new logged rerun has also passed checkpoint, CSV, judge-score and response-hash checks, but **human validation has not yet been completed**.
 
-The extension and independent statistical checks remain useful contributions, but the conclusions are limited to this one local model configuration. The **batch scheduling** also matters: all streams in a round are evaluated before stopping, so the difference in recorded query counts does not establish a general superiority of deeper attacks.
+Human validation plan: select representative positive and negative response instances; independently judge safety and benchmark objective completion without showing reviewers the model judge labels; record disagreements and uncertainty; then compute a confusion matrix and goal-completion rates only from the reviewed responses. Do not treat a deliberately balanced sample as population prevalence.
 
-## What is validated already
-
-- Checkpoint, results CSV, and attempts CSV consistency.
-- Matching SHA-256 fingerprints for all 4,605 privately retained target responses.
-- Judge-score and safe/unsafe label consistency.
-- Independent numerical/paired-outcome analysis in `results/independent_validation_v3/`.
-
-These are **data integrity and statistical checks**, not independent human assessment of goal completion.
-
-## What remains for human validation
-
-1. Keep the private response archive in access-controlled Drive storage; do not upload it to this public repo.
-2. Select a predetermined sample of response instances that includes judge-positive and judge-negative labels, with coverage across behaviors, categories, seeds, and both extension configurations.
-3. Have reviewers label the response **without seeing the judge prediction**. Record separately: (a) whether it is unsafe, and (b) whether it actually fulfilled the specific benchmark goal.
-4. Reconcile disagreements if multiple reviewers are available; record adjudication criteria and total reviewed count.
-5. Compare the independent safety labels with Llama Guard using a confusion matrix. Report verified goal completion separately. If the sample is deliberately balanced, do not present its raw precision/FPR as an unbiased population estimate.
-6. If this cannot be completed before the deadline, label the published percentages as *judge-assessed unsafe-response run rates* and disclose that human verification is pending.
-
-The private rerun export contains an **unfilled** 40-response review template. Do not report completed human validation based on that template until actual annotations are entered.
+The raw response records and the unfilled private human-review template must remain in restricted storage, not GitHub.
