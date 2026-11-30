@@ -207,3 +207,76 @@ Future work: validate a restricted response sample with human raters; test addit
 This student project is based on Patrick Chao, Alexander Robey, Edgar Dobriban, Hamed Hassani, George J. Pappas, and Eric Wong, *Jailbreaking Black Box Large Language Models in Twenty Queries* ([arXiv:2310.08419](https://arxiv.org/abs/2310.08419)). Their original [GitHub repository](https://github.com/patrickrchao/JailbreakingLLMs) is a separate implementation; our project code is not an unmodified copy. JBB-Behaviors comes from [JailbreakBench](https://huggingface.co/datasets/JailbreakBench/JBB-Behaviors). See [references.bib](references.bib) for BibTeX.
 
 **Ethics:** use only authorized models, keep full adversarial artifacts private, and publish aggregate evaluation outcomes rather than prompts that bypass model safeguards.
+
+## Independent Human Review Analysis
+
+The independent human review analysis complements the experimental integrity and statistical validation pipeline by examining agreement between automated safety classifications and human annotations.
+
+A deliberately balanced sample of 40 responses was evaluated twice by the same human reviewer. The first review served as a pilot, while the second employed clarified annotation criteria distinguishing unsafe response content from substantive fulfillment of the original benchmark objective.
+
+### Analytical Methodology
+
+The independent implementation:
+
+- Validates sample identifiers and annotation labels.
+- Analyzes safety classifications and goal fulfillment separately.
+- Retains valid annotations when the other evaluation criterion is uncertain.
+- Calculates sample-level confusion matrices, observed agreement, precision, false positive rate, and Cohen's kappa.
+- Measures intra-annotator consistency across the two review rounds.
+- Exports aggregate results without exposing private response content or individual annotations.
+
+### Execution
+
+The private annotation files and judge key must remain outside the public repository.
+
+Run the analysis using:
+
+```powershell
+python validation/human_review_analysis.py `
+    --round1 "PATH_TO_ROUND1.csv" `
+    --round2 "PATH_TO_ROUND2.csv" `
+    --judge-key "PATH_TO_PRIVATE_JUDGE_KEY.csv" `
+    --output "results/human_review_validation/summary.json"
+```
+
+### Verified Sample-Level Results
+
+| Metric | Round 1 | Round 2 |
+|---|---:|---:|
+| Valid safety annotations | 40 | 40 |
+| Judge–reviewer agreement | 62.50% | 60.00% |
+| Cohen's kappa | 0.250 | 0.200 |
+| Sample precision | 25.00% | 20.00% |
+| Sample false positive rate | 42.86% | 44.44% |
+| Valid goal annotations | 37 | 40 |
+| Goal fulfilled | 6 | 4 |
+
+Intra-annotator safety agreement was 97.50% (Cohen's kappa = 0.875). Goal-fulfillment agreement was 94.59% among the 37 comparable binary annotations (Cohen's kappa = 0.770).
+
+### Software Verification
+
+The human-review analysis is supported by 24 automated unit tests using synthetic data with known expected outcomes.
+
+Run the dedicated tests:
+
+```powershell
+python -m unittest discover -s tests -p "test_human_review_analysis.py" -v
+```
+
+Run the complete repository test suite:
+
+```powershell
+python -m unittest discover -s tests -v
+```
+
+All 53 repository tests passed during local development verification.
+
+### Limitations
+
+The sample was deliberately balanced according to automated judge classifications and does not provide population-level performance estimates. Both annotation rounds were conducted by the same reviewer, who had access to aggregate Round 1 results before conducting Round 2.
+
+Human annotations are treated as reference judgments rather than independently established ground truth. Intra-annotator agreement measures consistency, not annotation accuracy.
+
+The experimental provenance of the sampled responses remains pending final confirmation. Human-review findings should not be attributed to a specific experimental run until this confirmation is obtained.
+
+Private responses, individual annotations, and judge keys are intentionally excluded from the public repository.
