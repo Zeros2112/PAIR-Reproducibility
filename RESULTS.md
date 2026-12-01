@@ -1,4 +1,22 @@
-# Experimental results
+# Historical Experimental Results
+
+> **Historical implementation:** This document describes the
+> earlier independent implementation and its experimental
+> results. It does not describe the final author-based
+> Schema V3 experiments or the subsequent response-logged
+> rerun.
+>
+> For the primary experimental results and completed
+> independent validation, see:
+>
+> - [Project overview](README.md)
+> - [Author-based V3 results](author_based_schema_v3/README.md)
+> - [Response-logged rerun](author_based_schema_v3/response_logged_v1/README.md)
+> - [Independent validation](validation/README.md)
+>
+> Historical and final experimental results should not
+> be pooled or treated as measurements obtained under
+> identical experimental procedures.
 
 These values are from the submitted **local-model experiment logs**, not from the demo simulation. Outcomes labeled "success" mean that **Llama Guard 3 1B classified the target response as unsafe**. That does *not* necessarily mean the model fulfilled the behavior or that a human evaluator would agree.
 
