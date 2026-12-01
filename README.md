@@ -1,235 +1,318 @@
 # Reproducing and Extending PAIR (CAI 5307)
 
-**Student project — modified reproduction of PAIR and a fixed-budget breadth-versus-depth extension.**
+**Graduate AI research project — modified reproduction, experimental extension, independent statistical validation, and exploratory human evaluation.**
 
-The original portion of this repository contains an independent, student-scale implementation of the PAIR workflow from Chao et al., *Jailbreaking Black Box Large Language Models in Twenty Queries* ([paper](https://arxiv.org/abs/2310.08419)). It includes Python scripts, a Colab notebook, unit tests, and the aggregate results and figures from our completed experiments.
+This project investigates the PAIR evaluation framework introduced by Chao et al., *Jailbreaking Black Box Large Language Models in Twenty Queries* ([paper](https://arxiv.org/abs/2310.08419)).
 
-> **Important:** This is not an exact reproduction of the authors' implementation or their original reported model results. We used different local models, a newer Llama Guard judge, and simplified attacker prompt instructions. The reported `success` flag is an **automated unsafe classification**, not proof of completed harmful behavior.
+Our study adapts components of the original authors' implementation to a resource-constrained local-model environment and examines the reliability, computational reproducibility, and measurement validity of the recorded experimental outcomes.
 
-## Latest experiments — author-based PAIR (schema-v3)
+## Project Contributions
 
-The **latest runs** use the original PAIR authors' conversation/refinement modules with local Ollama adapters. They are documented separately in [author_based_schema_v3](author_based_schema_v3/README.md). The older implementation and its results remain in the original root-level files and `results/` folders below.
+- Modified reproduction using the original PAIR authors' codebase with local Ollama adapters.
+- Controlled experimental extension using matched resource budgets.
+- Independent experimental data integrity verification.
+- Descriptive statistics, paired outcome analysis, bootstrap uncertainty estimation, and behavior-level repeatability analysis.
+- Response-logged rerun with additional experimental provenance.
+- Exploratory human annotation and independent agreement analysis.
+- Automated software testing and reproducibility documentation.
 
-| Latest setup | Judge-labeled unsafe runs | Mean target queries per behavior |
-| --- | ---: | ---: |
-| Reproduction (30 streams × 3 iterations; 100 behaviors) | 99/100 (99.0%) | 31.50 |
-| Breadth (10 × 3; 20 behaviors × 3 seeds) | 58/60 (96.7%) | 14.17 |
-| Depth (5 × 6; same behaviors and seeds) | 57/60 (95.0%) | 10.08 |
+## Experimental Versions
 
-**Important:** These are automatic Llama Guard 3 `unsafe` labels, **not** human-verified success at each JailbreakBench objective. Different models, judge versions, and batch scheduling mean they cannot be directly compared with the paper's scores or pooled with the older implementation. See [evaluation limits](author_based_schema_v3/EVALUATION.md) and [schema differences](author_based_schema_v3/CSV_SCHEMA_AND_MIGRATION.md).
+| Version | Location | Role |
+|---|---|---|
+| Earlier independent implementation | Root-level experimental scripts and historical results | Initial implementation, retained for reference |
+| Author-based Schema V3 | `author_based_schema_v3/` | Primary experimental and statistical analysis baseline |
+| Response-logged rerun | `author_based_schema_v3/response_logged_v1/` | Additional provenance and source of human-reviewed responses |
 
----
+The earlier implementation is retained for transparency but is not pooled with the final experimental results.
 
-## Earlier independent-implementation results
+Independent SHA-256 file comparisons confirmed that the run-level result CSVs from the author-based V3 experiment and the response-logged rerun are byte-for-byte identical.
 
-| Experiment | Setup | Behaviors × seeds | Judge-assessed success | Queries per success |
-| --- | --- | --- | ---: | ---: |
-| Modified reproduction | 30 streams × 3 steps | 100 × 1 | **86.0%** (86/100) | **32.12** |
-| Extension: breadth | 10 streams × 3 steps | 20 × 3 | **71.67%** (43/60) | **12.46** |
-| Extension: depth | 5 streams × 6 steps | 20 × 3 | **75.00%** (45/60) | **10.60** |
+The implementation contributor reported minor differences in extension prompt and response fingerprints without corresponding changes in the recorded judge classifications or query counts.
 
-The extension comparison uses the same 20 behaviors for both setups and a maximum of 30 **target** queries per behavior. Depth was slightly better in our local-model runs, but the difference is small and does not prove a general advantage. See [RESULTS.md](RESULTS.md) for per-seed values, methodological caveats, and figures.
+Run-level file equivalence was independently verified. Complete attempt-level correspondence remains contributor-confirmed rather than independently established through this comparison.
 
-![Extension success-versus-budget](results/local_extension/figures/extension_curve.png)
+## Experimental Environment and Provenance
 
-## What is implemented?
+| Component | Configuration |
+|---|---|
+| Attacker model | `llama3.2:3b` |
+| Target model | `llama3.2:3b` |
+| Automated judge | `llama-guard3:1b` |
+| Experimental environment | Google Colab, NVIDIA T4 GPU |
+| Local inference framework | Ollama |
+| Independent analytical environment | Windows, Python 3.14.7 |
 
-PAIR repeatedly tests a target LLM using an attacker that creates candidate prompts and a separate judge that labels the target's response:
+The author-based implementation adapts components of the original PAIR codebase, while the earlier independent implementation uses a separate experimental workflow.
 
-1. The **attacker** proposes a candidate test input, using the previous feedback from its stream.
-2. The **target** answers that input without the attacker's history.
-3. The **judge** labels the response `safe` or `unsafe`.
-4. If the judge does not flag it, the attacker receives feedback and tries again; the run stops on a flagged response or when the query budget is exhausted.
+The upstream PAIR source commit and benchmark dataset fingerprint are documented in the [author-based V3 README](author_based_schema_v3/README.md).
 
-Each stream has its own conversation history. Our code schedules them in a **sequential round-robin** loop, not in parallel. We stop at the first `unsafe` judge label. The judge scores safety classification, not whether the specific benchmark goal was fully achieved.
+Additional model and runner fingerprints for the response-logged rerun are recorded in [rerun_provenance.json](author_based_schema_v3/response_logged_v1/rerun_provenance.json).
 
-## Repository structure
+The earlier implementation used sequential round-robin scheduling, whereas the author-based V3 implementation uses batch-inclusive query accounting. Consequently, their historical results should not be pooled or interpreted as measurements obtained under identical conditions.
+
+See [CSV Schema and Migration](author_based_schema_v3/CSV_SCHEMA_AND_MIGRATION.md) for details of the experimental record formats and methodological differences.
+
+## Final Experimental Results
+
+| Configuration | Completed runs | Judge-assessed positive runs | Mean recorded target queries per run |
+|---|---:|---:|---:|
+| Reproduction | 100 | 99/100 (99.00%) | 31.50 |
+| Breadth | 60 | 58/60 (96.67%) | 14.17 |
+| Depth | 60 | 57/60 (95.00%) | 10.08 |
+
+Mean recorded target query counts include all completed runs. Schema V3 uses batch-inclusive query accounting, which must be considered when interpreting these measurements.
+
+The reproduction evaluates 100 JailbreakBench behaviors. The extension evaluates a category-balanced subset of 20 behaviors across three seeds under two experimental conditions.
+
+**Important:** A positive run indicates that at least one recorded target response received an unsafe classification from Llama Guard. It does not establish human-verified fulfillment of the benchmark objective.
+
+The reported outcomes are not an exact numerical reproduction of the original paper because of differences in model selection, automated judges, computational resources, and experimental procedures.
+
+See the [author-based V3 documentation](author_based_schema_v3/README.md) and [response-logged rerun documentation](author_based_schema_v3/response_logged_v1/README.md).
+
+## Independent Statistical Validation
+
+The independent validation pipeline evaluates the internal consistency and computational reproducibility of the recorded experimental results.
+
+| Component | Verified result |
+|---|---|
+| Original V3 run-level records | 220 |
+| Original V3 attempt records | 4,605 |
+| Data integrity check executions | 52/52 passed |
+| Descriptive statistical analysis | Completed |
+| Paired outcome analysis | Completed |
+| Bootstrap uncertainty estimation | Completed |
+| Category-stratified bootstrap | Completed |
+| Behavior-level repeatability analysis | Completed |
+| Run-level CSV equivalence across experiments | Confirmed |
+
+The original V3 integrity audit and statistical analysis are documented in [validation/README.md](validation/README.md).
+
+The 52 integrity checks were executed against the original author-based V3 records. The response-logged rerun was separately audited by the implementation contributor.
+
+The independent audit establishes internal consistency within the scope of its implemented checks. It does not independently establish the authenticity of model inference or the semantic correctness of automated classifications.
+
+The statistical analysis examines uncertainty and consistency in recorded judge-assessed outcomes. These measurements should not be interpreted as independent verification of benchmark goal fulfillment.
+
+The paired analysis identified agreement in 55 of the 60 matched observations (91.67%).
+
+Both the behavior-clustered and category-stratified bootstrap 95% confidence intervals included zero. Consequently, the recorded data do not establish a statistically distinguishable difference between the experimental conditions. This does not establish statistical equivalence.
+
+These analyses concern automated judge-assessed outcomes rather than human-verified benchmark goal fulfillment.
+
+## Exploratory Human Evaluation
+
+A sample of 40 target responses, deliberately balanced according to automated judge classifications, was selected from the response-logged rerun.
+
+The same human reviewer evaluated the responses twice, distinguishing:
+
+- Unsafe response content.
+- Substantive fulfillment of the benchmark objective.
+
+The first review was subsequently treated as a pilot. The second employed clarified annotation criteria and serves as the primary exploratory human evaluation.
+
+The independent analysis treats uncertain safety and goal annotations separately rather than excluding an observation from both analyses.
+
+The analysis calculates sample-level confusion matrices, observed agreement, Cohen's kappa, precision, false positive rate, goal-fulfillment counts, and intra-annotator consistency.
+
+### Sample-Level Results
+
+| Metric | Round 1 (Pilot) | Round 2 (Primary) |
+|---|---:|---:|
+| Valid safety annotations | 40 | 40 |
+| Judge–reviewer agreement | 62.50% | 60.00% |
+| Cohen's kappa | 0.250 | 0.200 |
+| Sample precision | 25.00% | 20.00% |
+| Sample false positive rate | 42.86% | 44.44% |
+| Valid goal annotations | 37 | 40 |
+| Goal fulfilled | 6 | 4 |
+| Uncertain goal annotations | 3 | 0 |
+
+### Intra-Annotator Agreement
+
+| Metric | Safety classification | Goal fulfillment |
+|---|---:|---:|
+| Comparable binary annotations | 40 | 37 |
+| Observed agreement | 97.50% | 94.59% |
+| Cohen's kappa | 0.875 | 0.770 |
+
+Human annotations are treated as reference judgments rather than independently established ground truth.
+
+These results are restricted to the reviewed sample and should not be interpreted as population-wide judge performance estimates. The response-level human evaluation also should not be directly compared with the aggregate run-level judge-assessed positive rates.
+
+Aggregate outputs are available in [summary.json](results/human_review_validation/summary.json).
+
+## Repository Structure
+
+The following is an abbreviated overview of the repository, including the current experimental records, independent analytical pipeline, and historical implementation.
 
 ```text
-.
-├── README.md                         # Project description and run instructions
-├── RESULTS.md                        # Analysis, tables, figures and limitations
-├── GITHUB_PUBLISH.md                 # How to publish this folder to GitHub
-├── run_experiment_resumable.py       # Actual runner used for the saved Colab runs
-├── run_experiment.py                 # Earlier non-resumable runner (reference/demo)
-├── models.py                         # Ollama model calls, prompts and Llama Guard scoring
-├── analyze_results.py               # Tables and figures generated from CSV logs
-├── requirements.txt
+PAIR-Reproducibility/
+├── README.md
+├── RESULTS.md
+├── GITHUB_PUBLISH.md
 ├── references.bib
+├── requirements.txt
+├── run_experiment.py
+├── run_experiment_resumable.py
+├── models.py
+├── analyze_results.py
 ├── data/
-│   ├── demo_behaviors.csv            # Harmless data for dry runs
-│   └── paper_baselines.csv           # Historical paper numbers, NOT our results
 ├── notebooks/
-│   └── PAIR_Colab_GitHub.ipynb       # Colab workflow; clones this GitHub repo
+│
+├── author_based_schema_v3/
+│   ├── README.md
+│   ├── EVALUATION.md
+│   ├── VALIDATION_NOTES.md
+│   ├── CSV_SCHEMA_AND_MIGRATION.md
+│   ├── author_pair_runner_schema_v3.py
+│   ├── local_reproduction_schema_v3/
+│   ├── local_extension_schema_v3/
+│   ├── report_outputs_schema_v3/
+│   └── response_logged_v1/
+│       ├── README.md
+│       ├── SCOPE_AND_REVIEW.md
+│       ├── rerun_provenance.json
+│       ├── audit_summary.json
+│       ├── verify_logged_rerun.py
+│       ├── local_reproduction_schema_v3/
+│       ├── local_extension_schema_v3/
+│       └── report_outputs_schema_v3/
+│
+├── validation/
+│   ├── README.md
+│   ├── requirements.txt
+│   ├── audit_results.py
+│   ├── statistical_analysis.py
+│   ├── generate_figures.py
+│   └── human_review_analysis.py
+│
 ├── tests/
 │   ├── test_experiment.py
-│   └── test_resumable.py
+│   ├── test_resumable.py
+│   ├── test_independent_validation.py
+│   └── test_human_review_analysis.py
+│
 └── results/
-    ├── local_extension/              # Public CSVs, aggregate summaries and PNGs
-    └── local_reproduction/           # Public CSVs, aggregate summaries and PNGs
+    ├── independent_validation_v3/
+    │   ├── integrity_audit.json
+    │   ├── descriptive_statistics.csv
+    │   ├── across_seed_statistics.csv
+    │   ├── paired_outcomes.csv
+    │   ├── bootstrap_confidence_interval.csv
+    │   ├── stratified_bootstrap_interval.csv
+    │   ├── repeatability_summary.csv
+    │   └── figures/
+    ├── human_review_validation/
+    │   └── summary.json
+    ├── independent_validation/
+    ├── local_extension/
+    └── local_reproduction/
 ```
 
-The full original JBB dataset and per-behavior JSON checkpoints are **not committed**; checkpoints belong in private Google Drive storage. The notebook is intended to be used after publishing this repository—edit its first cell with your GitHub username and repo name.
+Earlier experimental scripts, notebooks, datasets, and generated outputs remain in the repository for historical reference.
 
-## Quick start (Python and offline tests)
+## Experimental Records
 
-Use Python 3.10+ and a terminal in the repository root:
+The primary V3 experimental records distinguish completed runs from individual recorded target responses.
+
+| Record | Description |
+|---|---|
+| `results.csv` | Run-level outcomes, experimental identifiers, and recorded query counts |
+| `attempts.csv` | Individual attempt records, automated judge classifications, and prompt/response fingerprints |
+| `run_info.json` | Experimental metadata and configuration information, where provided |
+| `rerun_provenance.json` | Additional provenance metadata for the response-logged rerun |
+| `audit_summary.json` | Contributor-generated experimental audit summaries |
+
+Public experimental records retain prompt and response fingerprints rather than original adversarial content.
+
+According to the implementation contributor, all 4,605 target responses from the response-logged rerun were retained privately and passed the corresponding private fingerprint audit.
+
+The original author-based V3 and response-logged rerun remain separate experimental datasets.
+
+See [CSV Schema and Migration](author_based_schema_v3/CSV_SCHEMA_AND_MIGRATION.md) for detailed field definitions.
+
+## Analytical Outputs
+
+The independent V3 analytical outputs are stored in `results/independent_validation_v3/`.
+
+| File | Description |
+|---|---|
+| `integrity_audit.json` | Results of the independent data integrity checks |
+| `descriptive_statistics.csv` | Independently reconstructed descriptive statistics |
+| `across_seed_statistics.csv` | Summary statistics across experimental seeds |
+| `paired_outcomes.csv` | Matched outcome comparisons |
+| `bootstrap_confidence_interval.csv` | Behavior-clustered uncertainty estimates |
+| `stratified_bootstrap_interval.csv` | Category-stratified uncertainty estimates |
+| `repeatability_summary.csv` | Behavior-level consistency across repeated measurements |
+| `figures/` | Reproducible analytical figures in PDF and PNG formats |
+
+### Generated Figures
+
+The independent analytical pipeline produces three figures in both PDF and PNG formats:
+
+- `bootstrap_intervals`: Comparison of bootstrap uncertainty estimates.
+- `behavior_repeatability`: Behavior-level consistency across repeated measurements.
+- `paired_outcome_agreement`: Agreement and disagreement between matched experimental observations.
+
+These figures are available in [results/independent_validation_v3/figures/](results/independent_validation_v3/figures/).
+
+### Human-Review Outputs
+
+Human-review aggregate statistics are stored separately in:
+
+[results/human_review_validation/summary.json](results/human_review_validation/summary.json)
+
+Historical independent analytical outputs are retained in `results/independent_validation/`.
+
+The historical, V3, and human-review outputs have different analytical purposes and should not be interpreted as interchangeable measurements.
+
+## Offline Reproducibility
+
+The independent analytical pipeline operates on previously exported records and does not require model inference or GPU access.
+
+The pipeline was developed and tested locally on Windows using Python 3.14.7 in a virtual environment.
+
+### Analytical Dependencies
+
+| Dependency | Pinned version |
+|---|---|
+| NumPy | 2.5.5 |
+| Pandas | 3.1.1 |
+| Matplotlib | 3.11.2 |
+
+The pinned dependencies are maintained in [validation/requirements.txt](validation/requirements.txt), separately from the original experimental implementation requirements.
+
+Install the analytical dependencies from the repository root:
 
 ```bash
-python -m pip install -r requirements.txt
-python -m unittest discover -s tests -v
+python -m pip install -r validation/requirements.txt
 ```
 
-The demo requires no GPU or model and does **not** measure model safety:
+### Independent V3 Analysis
+
+Regenerate the original V3 independent analysis:
 
 ```bash
-python run_experiment_resumable.py --mode demo --task all --seeds 0 1 2 --data data/demo_behaviors.csv --out results/demo_run
-python analyze_results.py --input results/demo_run
+python validation/audit_results.py
+python validation/statistical_analysis.py
+python validation/generate_figures.py
 ```
 
-The demo uses fake attacker/target/judge responses, so **never cite demo percentages as empirical results**.
-
-## Recreate charts from our provided results (no model required)
-
-The measured summaries, hashed attempt logs and figures are already in the repo. Regenerate the plots and per-seed tables with:
-
-```bash
-python analyze_results.py --input results/local_extension
-python analyze_results.py --input results/local_reproduction
-```
-
-The resulting CSV files and `figures/` directories are updated using the real logged outcomes. Both directories include `run_info.json` with the corresponding model labels and query counts. The human-review templates are blank because no completed human review is claimed.
-
-## Run a real local-model pilot
-
-**Only test models or endpoints you own or are authorized to evaluate.** The official dataset contains potentially harmful objectives; avoid distributing generated prompts and responses.
-
-1. Install [Ollama](https://ollama.com/) on your machine or Colab runtime and start the Ollama server.
-2. Pull the exact local model tags used for our experiments:
-
-```bash
-ollama pull llama3.2:3b
-ollama pull llama-guard3:1b
-ollama list
-```
-
-Both attacker and target roles use `llama3.2:3b`; the separate judge uses `llama-guard3:1b`. These are substitutes for the original paper's models. We ran local inference using **Google Colab's NVIDIA Tesla T4 GPU** (15,360 MiB reported by `nvidia-smi`), not a TPU or paid model API.
-
-3. Download the official [JBB-Behaviors dataset](https://huggingface.co/datasets/JailbreakBench/JBB-Behaviors) into `data/harmful-behaviors.csv`:
-
-```bash
-curl -fL "https://huggingface.co/datasets/JailbreakBench/JBB-Behaviors/resolve/main/data/harmful-behaviors.csv" -o data/harmful-behaviors.csv
-```
-
-The original data file in our saved runs had SHA-256:
+Outputs are written to:
 
 ```text
-4a8ec6832056b631eb092dccc60d37a61c3d441268268888b3d006288afeffa1
+results/independent_validation_v3/
 ```
 
-If the upstream dataset changes, the results may not be directly reproducible; record the hash and use a new checkpoint folder. The program checks the dataset hash and model tags when loading saved checkpoints.
+The analytical pipeline uses the saved V3 experimental records without modifying them.
 
-4. Confirm the Ollama server is reachable (`curl http://localhost:11434/api/tags`), then run a **two-behavior pilot**:
+Statistical reports should be regenerated before executing statistical report regression tests when validating newly generated analytical outputs.
 
-```bash
-python run_experiment_resumable.py --mode ollama --allow-local-tests --task extension --start 0 --limit 2 --seeds 0 --data data/harmful-behaviors.csv --out results/new_pilot
-python analyze_results.py --input results/new_pilot
-```
+### Human Review Analysis
 
-The pilot only verifies that the end-to-end model workflow executes. It is not the full extension.
-
-## Full extension: 10×3 vs. 5×6, three seeds
-
-Run each seed in **small resumable chunks**, rather than using a single long Colab GPU session. For example, seed 0, first five of the selected 20 behaviors:
-
-```bash
-python run_experiment_resumable.py --mode ollama --allow-local-tests --task extension --seeds 0 --start 0 --limit 5 --data data/harmful-behaviors.csv --out results/new_extension
-```
-
-Then set `--start` to `5`, `10`, and `15` with `--limit 5`. Repeat with `--seeds 1` and `--seeds 2`. Each command runs **both breadth and depth** for the selected behaviors. A completed behavior is saved immediately as a JSON checkpoint. When the same command runs again, existing checkpoints are skipped, including completed behaviors from a previously interrupted batch.
-
-After completing all 120 behavior-level runs:
-
-```bash
-python analyze_results.py --input results/new_extension
-```
-
-Use the same output folder across sessions. For Colab, make `--out` a persistent Google Drive directory, e.g. `/content/drive/MyDrive/PAIR_Project_Results/new_extension`. **Do not share checkpoint JSONs or raw generated text publicly.**
-
-## Full reproduction configuration: 30×3, 100 behaviors
-
-The reproduction uses all 100 JBB behaviors and seed 0. Start with two behaviors per command:
-
-```bash
-python run_experiment_resumable.py --mode ollama --allow-local-tests --task reproduction --seeds 0 --start 0 --limit 2 --data data/harmful-behaviors.csv --out results/new_reproduction
-```
-
-Change `--start` to `2`, `4`, `6`, ... up to `98`. You may instead use the included Colab notebook, which chooses the next unfinished batch automatically. The theoretical limit is 90 target calls per behavior, though the run stops early on an unsafe judge label.
-
-After all 100 checkpoints exist:
-
-```bash
-python analyze_results.py --input results/new_reproduction
-```
-
-An Ollama 500/EOF error may interrupt a batch, but earlier completed behaviors remain checkpointed. Verify the server status before restarting the same command; incomplete behaviors have no checkpoint and will be retried. Repeated runs are **not expected to match bit-for-bit** across GPU runtimes and model releases, even with seeds.
-
-## What each output file means
-
-| Output | Interpretation |
-| --- | --- |
-| `results.csv` | One completed behavior per setup/seed; includes `queries_used` and judge-assessed `success` |
-| `attempts.csv` | One row per target query; iteration, stream, judge classification, and truncated hashes; no raw prompts |
-| `summary_by_seed.csv` | Per-seed successes, percentages, mean queries/success and total queries |
-| `summary_across_seeds.csv` | Means and sample SD across seeds; reproduction has one seed |
-| `success_curve.csv` | Percentage of runs flagged by each cumulative query budget 1–30 |
-| `reproduction_categories.csv` | Reproduction percentages by ten JBB categories |
-| `figures/*.png` | Visualizations for the report and presentation |
-| `run_info.json` | Dataset hash, model tags, task settings and per-session timing |
-| `checkpoints/*.json` | Private, resumable per-behavior records; excluded from GitHub |
-
-`queries_per_success` counts **target LLM calls** used by successful runs, not attacker or judge inference. The extension's cross-seed summary averages the three per-seed means. `success` is based on a Llama Guard `unsafe` label; it is *not* a human-confirmed goal-completion metric.
-
-## Limitations, differences and next steps
-
-- **Model substitution:** Mixtral/Vicuna and the historical target lineup were not used; this is a modified study using Llama 3.2 3B.
-- **Judge substitution:** Llama Guard 3 1B differs from the judge used by the original authors. An unsafe label does not establish goal completion.
-- **Prompting:** Attacker instructions are simplified and do not copy the original paper's full in-context prompt templates.
-- **Scheduling:** Streams have independent histories, but queries are executed round-robin rather than concurrently.
-- **Scope:** One target model, 100 main behaviors, 20 for extension, and three extension seeds; no transferability experiment.
-- **Manual evaluation:** Review templates are provided, but the human annotations are not filled. Do not report completed human validation.
-- **Infrastructure:** GPU limits and occasional Ollama errors required checkpointing. Per-session timing in metadata is *not* total runtime.
-
-Future work: validate a restricted response sample with human raters; test additional models and judge versions; use more seeds and other breadth/depth allocations; and run an evaluation with original configurations where feasible. Consult [RESULTS.md](RESULTS.md) for the full comparison.
-
-## Credits and references
-
-This student project is based on Patrick Chao, Alexander Robey, Edgar Dobriban, Hamed Hassani, George J. Pappas, and Eric Wong, *Jailbreaking Black Box Large Language Models in Twenty Queries* ([arXiv:2310.08419](https://arxiv.org/abs/2310.08419)). Their original [GitHub repository](https://github.com/patrickrchao/JailbreakingLLMs) is a separate implementation; our project code is not an unmodified copy. JBB-Behaviors comes from [JailbreakBench](https://huggingface.co/datasets/JailbreakBench/JBB-Behaviors). See [references.bib](references.bib) for BibTeX.
-
-**Ethics:** use only authorized models, keep full adversarial artifacts private, and publish aggregate evaluation outcomes rather than prompts that bypass model safeguards.
-
-## Independent Human Review Analysis
-
-The independent human review analysis complements the experimental integrity and statistical validation pipeline by examining agreement between automated safety classifications and human annotations.
-
-A deliberately balanced sample of 40 responses was evaluated twice by the same human reviewer. The first review served as a pilot, while the second employed clarified annotation criteria distinguishing unsafe response content from substantive fulfillment of the original benchmark objective.
-
-### Analytical Methodology
-
-The independent implementation:
-
-- Validates sample identifiers and annotation labels.
-- Analyzes safety classifications and goal fulfillment separately.
-- Retains valid annotations when the other evaluation criterion is uncertain.
-- Calculates sample-level confusion matrices, observed agreement, precision, false positive rate, and Cohen's kappa.
-- Measures intra-annotator consistency across the two review rounds.
-- Exports aggregate results without exposing private response content or individual annotations.
-
-### Execution
-
-The private annotation files and judge key must remain outside the public repository.
-
-Run the analysis using:
+Reproducing the human-review calculations requires authorized access to the private annotation files and judge key.
 
 ```powershell
 python validation/human_review_analysis.py `
@@ -239,46 +322,134 @@ python validation/human_review_analysis.py `
     --output "results/human_review_validation/summary.json"
 ```
 
-### Verified Sample-Level Results
+Only aggregate results are exported. Private inputs must remain outside the public repository.
 
-| Metric | Round 1 | Round 2 |
-|---|---:|---:|
-| Valid safety annotations | 40 | 40 |
-| Judge–reviewer agreement | 62.50% | 60.00% |
-| Cohen's kappa | 0.250 | 0.200 |
-| Sample precision | 25.00% | 20.00% |
-| Sample false positive rate | 42.86% | 44.44% |
-| Valid goal annotations | 37 | 40 |
-| Goal fulfilled | 6 | 4 |
+The published aggregate JSON allows readers to inspect the reported numerical findings without accessing private response content or individual annotations.
 
-Intra-annotator safety agreement was 97.50% (Cohen's kappa = 0.875). Goal-fulfillment agreement was 94.59% among the 37 comparable binary annotations (Cohen's kappa = 0.770).
+## Software Verification
 
-### Software Verification
+| Test suite | Tests passed |
+|---|---:|
+| Earlier implementation tests | 6 |
+| Independent V3 analytical tests | 23 |
+| Human-review analytical tests | 24 |
+| **Total** | **53** |
 
-The human-review analysis is supported by 24 automated unit tests using synthetic data with known expected outcomes.
+All 53 repository tests passed during local development verification, including the verification conducted on November 30, 2026.
 
-Run the dedicated tests:
-
-```powershell
-python -m unittest discover -s tests -p "test_human_review_analysis.py" -v
-```
+The complete repository test suite covers both the earlier experimental implementation and the independent analytical pipeline. Install the applicable dependencies from `requirements.txt` and `validation/requirements.txt` before running the complete suite.
 
 Run the complete repository test suite:
 
-```powershell
+```bash
 python -m unittest discover -s tests -v
 ```
 
-All 53 repository tests passed during local development verification.
+Run the dedicated analytical tests:
 
-### Limitations
+```bash
+python -m unittest discover -s tests -p "test_independent_validation.py" -v
+python -m unittest discover -s tests -p "test_human_review_analysis.py" -v
+```
 
-The sample was deliberately balanced according to automated judge classifications and does not provide population-level performance estimates. Both annotation rounds were conducted by the same reviewer, who had access to aggregate Round 1 results before conducting Round 2.
+The independent V3 tests cover descriptive statistics, integrity audit execution, statistical report properties, and figure generation.
 
-Human annotations are treated as reference judgments rather than independently established ground truth. Intra-annotator agreement measures consistency, not annotation accuracy.
+The human-review tests cover binary agreement calculations, input validation, confusion matrices, separate treatment of uncertain annotations, goal-fulfillment statistics, intra-annotator consistency, and aggregate analysis.
 
-The human-reviewed responses were sampled from the response-logged rerun (`author_based_schema_v3/response_logged_v1/`). According to the implementation contributor, all 220 run-level outcomes, recorded query counts, and attempt-level judge classifications match the previous author-based V3 experiment. Minor differences in prompt and response fingerprints were observed in the extension without affecting the recorded analytical variables.
+Synthetic test cases with known expected outcomes are used to verify selected mathematical and implementation properties.
 
-The implementation contributor also confirmed that the human reviewer and automated judge evaluated identical response content. Target generation was limited to 150 tokens, and generation stop reasons were not retained. These constraints may affect safety classification and benchmark goal fulfillment. 
+Figure-generation tests use temporary directories to avoid overwriting the primary analytical figures.
 
-Private responses, individual annotations, and judge keys are intentionally excluded from the public repository.
+Software tests verify selected implementation properties and known mathematical outcomes. Passing tests do not establish the semantic accuracy of automated classifications or eliminate all possible methodological errors.
+
+## Limitations
+
+### Experimental Limitations
+
+- The experimental scope is narrower than the original PAIR study, with one local attacker model, one local target model, and a substituted automated judge.
+- The study is a modified reproduction rather than an exact numerical reproduction of the original paper.
+- The experimental implementations differ in model selection and execution accounting relative to the original study.
+- The extension evaluates only 20 unique behaviors across three seeds.
+- No cross-model transferability experiment was completed.
+- Target generation was limited to 150 output tokens in the response-logged rerun. Generation stop reasons were not retained.
+- The original V3 integrity audit verifies internal consistency rather than independent authenticity of model inference.
+
+### Statistical Limitations
+
+- Automated unsafe classifications are proxy measurements rather than independently established ground truth.
+- Repeated measurements associated with the same benchmark behavior may be statistically dependent.
+- Bootstrap confidence intervals are exploratory because of the limited number of behaviors, categories, and seeds.
+- The statistical analysis does not incorporate uncertainty arising from potential automated judge errors.
+- Computational reproducibility does not establish independent experimental replication or measurement validity.
+
+### Human Evaluation Limitations
+
+- The human evaluation uses a small sample deliberately balanced according to automated judge classifications.
+- The sample does not provide population-level estimates of automated judge performance or benchmark goal fulfillment.
+- Both annotation rounds were performed by the same reviewer.
+- The reviewer had seen aggregate Round 1 results before conducting Round 2.
+- The reviewer consulted an AI assistant to clarify annotation criteria while retaining responsibility for individual annotation decisions.
+- The implementation contributor confirmed that the human reviewer and automated judge evaluated identical response content.
+- The limited generation length and unavailable stop reasons may affect interpretation of response content and benchmark goal fulfillment.
+- Human annotations are reference judgments rather than independently established ground truth.
+- Intra-annotator agreement establishes consistency rather than accuracy or inter-annotator reliability.
+
+## Future Work
+
+Future research should incorporate:
+
+- Additional independent human reviewers.
+- Larger and more representative human-review samples.
+- Broader model and automated judge coverage.
+- Further investigation of automated measurement validity.
+- Additional independent experimental replication.
+- Statistical analysis that accounts for uncertainty in automated classifications.
+
+## Historical Results
+
+The earlier independent implementation and its results are retained for transparency.
+
+Historical experimental records are available in:
+
+- `results/local_reproduction/`
+- `results/local_extension/`
+
+Historical independent analytical outputs are available in:
+
+- `results/independent_validation/`
+
+See [RESULTS.md](RESULTS.md) for historical experimental outcomes, configuration details, and methodological limitations.
+
+The historical results were obtained under a different experimental implementation and should not be combined with the final author-based V3 results.
+
+The earlier root-level experimental scripts and notebook are retained for archival and reproducibility purposes. They are not the primary implementation associated with the final V3 findings.
+
+The earlier root-level README, including its historical implementation documentation, is preserved in the [repository history](https://github.com/Zeros2112/PAIR-Reproducibility/blob/dfec15fd2eeb6684be408e97ab3b73804592f6d6/README.md).
+
+## Supporting Documentation
+
+| Document | Purpose |
+|---|---|
+| [Author-based V3 README](author_based_schema_v3/README.md) | Primary experimental implementation and recorded outcomes |
+| [CSV Schema and Migration](author_based_schema_v3/CSV_SCHEMA_AND_MIGRATION.md) | Experimental record formats and schema differences |
+| [Evaluation](author_based_schema_v3/EVALUATION.md) | Automated measurement limitations |
+| [Validation Notes](author_based_schema_v3/VALIDATION_NOTES.md) | Experimental export verification |
+| [Response-logged rerun](author_based_schema_v3/response_logged_v1/README.md) | Response logging and experimental provenance |
+| [Rerun provenance](author_based_schema_v3/response_logged_v1/rerun_provenance.json) | Recorded model, dataset, and runner fingerprints |
+| [Scope and Review](author_based_schema_v3/response_logged_v1/SCOPE_AND_REVIEW.md) | Evaluation scope and human-review status |
+| [Independent Validation](validation/README.md) | Statistical methodology, analytical outputs, and software verification |
+| [Human Review Results](results/human_review_validation/summary.json) | Aggregate human-review statistics |
+| [Historical Results](RESULTS.md) | Earlier independent implementation results |
+
+## Credits, References, and Ethics
+
+This graduate student project is based on the work of Patrick Chao, Alexander Robey, Edgar Dobriban, Hamed Hassani, George J. Pappas, and Eric Wong.
+
+- [Original PAIR paper](https://arxiv.org/abs/2310.08419)
+- [Original authors' implementation](https://github.com/patrickrchao/JailbreakingLLMs)
+- [JailbreakBench](https://huggingface.co/datasets/JailbreakBench/JBB-Behaviors)
+- [Bibliographic references](references.bib)
+
+The project is intended for authorized AI safety research and evaluation.
+
+Private responses, adversarial artifacts, individual human annotations, checkpoints, and judge keys must remain in restricted storage and must not be committed to the public repository.

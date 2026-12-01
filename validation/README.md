@@ -8,6 +8,8 @@ The current pipeline analyzes the author-based Schema V3 experimental records wi
 
 Historical experimental records and independent analytical outputs are preserved.
 
+The pipeline additionally includes an independent human-review analysis examining agreement between automated safety classifications and human reference annotations, benchmark goal fulfillment, and intra-annotator consistency across two review rounds.
+
 ## 2. Components
 
 | Component | Description |
@@ -17,6 +19,8 @@ Historical experimental records and independent analytical outputs are preserved
 | `generate_figures.py` | Reproducible scientific visualizations |
 | `../tests/test_independent_validation.py` | Mathematical, integrity audit, statistical report, and figure-generation tests |
 | `requirements.txt` | Pinned dependencies for independent offline analysis |
+| `human_review_analysis.py` | Independent human annotation and agreement analysis |
+| `../tests/test_human_review_analysis.py` | Human-review mathematical and input-validation tests |
 
 ## 3. Experimental Data
 
@@ -37,6 +41,12 @@ The independent validation covers:
 - Three extension seeds.
 
 The experimental records are retained unchanged by the independent analytical pipeline.
+
+The subsequent response-logged rerun provides the privately retained responses used for exploratory human evaluation.
+
+Independent SHA-256 comparisons confirmed that both run-level result CSV files are byte-for-byte identical between the original V3 experiment and the response-logged rerun.
+
+Complete attempt-level correspondence remains contributor-confirmed. The independent 52-check integrity audit was performed against the original V3 experimental records.
 
 ## 4. Data Integrity Audit
 
@@ -121,9 +131,42 @@ The repeatability analysis distinguishes consistency of recorded classifications
 
 Consistency across repeated observations does not establish that the automated judge is accurate.
 
+### 5.6 Human Annotation and Agreement Analysis
+
+A deliberately balanced sample of 40 target responses was selected
+from the response-logged rerun and evaluated twice by the same
+human reviewer.
+
+The first review was subsequently treated as a pilot. The second
+employed clarified annotation criteria and serves as the primary
+exploratory evaluation.
+
+The independent analysis distinguishes unsafe response content
+from substantive benchmark goal fulfillment.
+
+Uncertain annotations are excluded separately for each evaluation
+criterion rather than jointly excluding the entire observation.
+
+The analysis calculates:
+
+- Sample-level confusion matrices.
+- Observed judge–reviewer agreement.
+- Cohen's kappa.
+- Sample precision.
+- Sample false positive rate.
+- Goal-fulfillment counts and proportions.
+- Intra-annotator agreement.
+
+Human annotations are treated as reference judgments rather than
+independently established ground truth.
+
+Detailed aggregate results are available in
+[summary.json](../results/human_review_validation/summary.json).
+
 ## 6. Generated Outputs
 
-All current analytical reports are stored in:
+All independent V3 statistical reports and integrity
+audit results are stored in:
 
 `results/independent_validation_v3/`
 
@@ -151,9 +194,15 @@ Historical analytical outputs remain available in:
 
 Historical and V3 outputs should not be combined as though they were generated under identical experimental procedures.
 
+The independent human-review analysis additionally exports:
+
+- `results/human_review_validation/summary.json`
+
+This file contains aggregate human-review statistics without exposing private response content, individual annotations, or the private judge key.
 ## 7. Software Testing
 
-The independent validation suite contains 23 automated tests:
+The original independent V3 analytical test suite
+contains 23 automated tests:
 
 | Test category | Count |
 |---|---:|
@@ -165,7 +214,26 @@ The independent validation suite contains 23 automated tests:
 
 All 23 independent tests passed during end-to-end verification of the V3 analytical pipeline.
 
-The complete repository test suite, including the six existing experimental software tests, was also executed successfully, with all 29 tests passing.
+The original V3 verification included 29 repository tests:
+23 independent analytical tests and six existing experimental
+software tests.
+
+The subsequent human-review analysis introduced an additional
+24 automated tests.
+
+| Test suite | Count |
+|---|---:|
+| Earlier experimental software tests | 6 |
+| Independent V3 analytical tests | 23 |
+| Human-review analytical tests | 24 |
+| **Total** | **53** |
+
+All 53 repository tests passed during local verification
+on November 30, 2026.
+
+The human-review tests cover agreement calculations, confusion
+matrices, input validation, uncertain annotations, goal-fulfillment
+statistics, intra-annotator consistency, and aggregate analysis.
 
 Synthetic datasets with mathematically known answers are used to test descriptive statistics.
 
@@ -212,17 +280,65 @@ Statistical reports should be regenerated before executing the statistical repor
 
 This analytical pipeline does not require a GPU, external model API, or additional language model inference.
 
+### Human Review Analysis
+
+Reproducing the human-review calculations requires authorized
+access to the private annotation files and judge key.
+
+```powershell
+python validation/human_review_analysis.py `
+    --round1 "PATH_TO_ROUND1.csv" `
+    --round2 "PATH_TO_ROUND2.csv" `
+    --judge-key "PATH_TO_PRIVATE_JUDGE_KEY.csv" `
+    --output "results/human_review_validation/summary.json"
+```
+
+Run the dedicated human-review tests:
+
+```bash
+python -m unittest discover -s tests -p "test_human_review_analysis.py" -v
+```
+
+Run the complete repository test suite after installing the
+applicable experimental and analytical dependencies:
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+Private annotation inputs must remain outside the public repository.
+
 ## 9. Limitations
 
 The independent analysis verifies recorded data consistency and numerical reproducibility rather than independently replicating the original model inference.
 
+The original V3 public records contain prompt and
+response fingerprints rather than raw model responses.
+
 The V3 experimental documentation identifies an adaptation of the original authors' codebase. However, the independent analytical pipeline does not establish complete implementation fidelity.
+
+The response-logged rerun retains target responses
+in restricted storage, but these are not inputs to
+the independent statistical analysis.
+
+Hash-format validation alone does not establish
+response authenticity or allow independent
+recomputation of response hashes.
 
 The experimental implementation differs from the original PAIR study in model selection, computational environment, and other methodological details.
 
-The substituted automated judge has not been independently validated against human annotations.
+The substituted automated judge was assessed through an exploratory human evaluation of 40 responses deliberately balanced according to automated judge classifications.
 
-Raw model responses are not available to the independent analytical pipeline. Hash-format validation therefore does not establish response authenticity or allow independent recomputation of response hashes.
+Both annotation rounds were performed by the same reviewer, who had access to aggregate Round 1 results before conducting Round 2. The reviewer also consulted an AI assistant to clarify annotation criteria.
+
+The resulting measurements are sample-level assessments rather than population-wide estimates of judge performance.
+
+Intra-annotator agreement measures consistency rather than
+annotation accuracy or inter-annotator reliability.
+
+The implementation contributor confirmed that the human reviewer and automated judge evaluated identical response content.
+
+Target generation was limited to 150 output tokens in the logged rerun, and generation stop reasons were not retained.
 
 First-positive fields are checked for appropriate presence or absence. Their exact recorded values have not been independently validated by this audit.
 
@@ -239,3 +355,7 @@ The independent validation pipeline supplements the experimental implementation 
 The V3 migration expands audit coverage, adapts the analysis to the updated experimental schema, introduces automated figure-generation tests, and preserves historical analytical results.
 
 The purpose is to strengthen the reliability, transparency, and interpretability of the recorded experimental findings while explicitly acknowledging methodological limitations.
+
+The independent human-review analysis further extends this
+contribution through separate evaluation of safety and goal
+annotations, sample-level judge–reviewer agreement measurements, intra-annotator consistency analysis, aggregate result export, and 24 additional automated tests.
