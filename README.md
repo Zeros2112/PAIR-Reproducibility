@@ -6,7 +6,7 @@ This project investigates the PAIR evaluation framework introduced by Chao et al
 
 Our study adapts components of the original authors' implementation to a resource-constrained local-model environment and examines the reliability, computational reproducibility, and measurement validity of the recorded experimental outcomes.
 
-## Run the final Schema V3 experiments (Dr. Chhabra)
+## How to run the final Schema V3 experiments
 
 **To execute the actual experimental code**, open [PAIR_V3_Run_Experiments_Colab.ipynb](author_based_schema_v3/PAIR_V3_Run_Experiments_Colab.ipynb) in Google Colab and select a **T4 GPU**. This is the **live experiment** entry point, not merely a CSV verifier.
 
