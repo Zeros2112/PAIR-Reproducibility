@@ -6,6 +6,19 @@ This project investigates the PAIR evaluation framework introduced by Chao et al
 
 Our study adapts components of the original authors' implementation to a resource-constrained local-model environment and examines the reliability, computational reproducibility, and measurement validity of the recorded experimental outcomes.
 
+## Run the final Schema V3 experiments (Dr. Chhabra)
+
+**To execute the actual experimental code**, open [PAIR_V3_Run_Experiments_Colab.ipynb](author_based_schema_v3/PAIR_V3_Run_Experiments_Colab.ipynb) in Google Colab and select a **T4 GPU**. This is the **live experiment** entry point, not merely a CSV verifier.
+
+1. Confirm authorization to evaluate the local models and set `I_CONFIRM_AUTHORIZED_EVALUATION = True` in the first code cell.
+2. Leave `RUN_MODE = "smoke"` and run cells in order (or **Runtime → Run all**): download the pinned PAIR source and benchmark, install dependencies, start Ollama, pull both models, execute **one breadth behavior**, and verify checkpoint and CSV output.
+3. To execute the full experiment, select `RUN_MODE = "full"` and `USE_GOOGLE_DRIVE = True` before **Run all**. The notebook iterates over **100 reproduction** and **120 extension** behavior-runs; completed runs are checkpointed to Drive and skipped after a runtime restart.
+4. See the [V3 prerequisites and reproducibility guide](author_based_schema_v3/REPRODUCIBILITY_GUIDE.md) if Ollama, model-download, dependency, dataset integrity or quota checks fail. The model tags and archived digests are documented in [rerun_provenance.json](author_based_schema_v3/response_logged_v1/rerun_provenance.json).
+
+**A GPU and explicit authorization are required for live inference.** The full experiment may exceed Colab runtime quotas. A new live inference run is not guaranteed to reproduce identical labels when model weights or library versions have changed. **No fresh GPU end-to-end smoke run was completed during this documentation update.**
+
+If you only want to **check existing published V3 results without new model inference**, use the separate [CPU-only V3 reviewer quickstart](author_based_schema_v3/PAIR_V3_Reviewer_Quickstart.ipynb). Historical root-level notebooks and `results/local_*` directories are not the final V3 experiment.
+
 ## Final Schema V3 Reviewer Entry Point
 
 **Please start with the [Schema V3 reviewer quickstart notebook](author_based_schema_v3/PAIR_V3_Reviewer_Quickstart.ipynb) and the [reproducibility/prerequisites guide](author_based_schema_v3/REPRODUCIBILITY_GUIDE.md).** They identify the primary experiment, show how to verify public results without live inference, and explain requirements for an optional authorized GPU smoke test.
