@@ -6,6 +6,14 @@ This project investigates the PAIR evaluation framework introduced by Chao et al
 
 Our study adapts components of the original authors' implementation to a resource-constrained local-model environment and examines the reliability, computational reproducibility, and measurement validity of the recorded experimental outcomes.
 
+## For Dr. Chhabra: Final Schema V3 Reviewer Entry Point
+
+**Please start with the [Schema V3 reviewer quickstart notebook](author_based_schema_v3/PAIR_V3_Reviewer_Quickstart.ipynb) and the [reproducibility/prerequisites guide](author_based_schema_v3/REPRODUCIBILITY_GUIDE.md).** They identify the primary experiment, show how to verify public results without live inference, and explain requirements for an optional authorized GPU smoke test.
+
+The **primary results** are in [author_based_schema_v3/local_reproduction_schema_v3/](author_based_schema_v3/local_reproduction_schema_v3/) and [author_based_schema_v3/local_extension_schema_v3/](author_based_schema_v3/local_extension_schema_v3/); the corresponding independent analysis is in [results/independent_validation_v3/](results/independent_validation_v3/). The [response-logged rerun](author_based_schema_v3/response_logged_v1/) supports private human review and matching public run-level records. **The root-level experimental notebooks and results/local_* directories are historical, not the final Schema V3 implementation.**
+
+The older [PAIR_SchemaV3_Colab_Code_NoOutputs.ipynb](author_based_schema_v3/PAIR_SchemaV3_Colab_Code_NoOutputs.ipynb) is a checkpoint-recovery workflow tied to an earlier Drive snapshot. It should not be presented as a fresh, end-to-end reproducibility notebook. The new quickstart has been structurally checked and includes a CPU-only verifier; a fresh full live 220-run reproduction has **not** been performed for this handoff.
+
 ## Project Contributions
 
 - Modified reproduction using the original PAIR authors' codebase with local Ollama adapters.
