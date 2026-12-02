@@ -6,7 +6,7 @@ This project investigates the PAIR evaluation framework introduced by Chao et al
 
 Our study adapts components of the original authors' implementation to a resource-constrained local-model environment and examines the reliability, computational reproducibility, and measurement validity of the recorded experimental outcomes.
 
-## For Dr. Chhabra: Final Schema V3 Reviewer Entry Point
+## Final Schema V3 Reviewer Entry Point
 
 **Please start with the [Schema V3 reviewer quickstart notebook](author_based_schema_v3/PAIR_V3_Reviewer_Quickstart.ipynb) and the [reproducibility/prerequisites guide](author_based_schema_v3/REPRODUCIBILITY_GUIDE.md).** They identify the primary experiment, show how to verify public results without live inference, and explain requirements for an optional authorized GPU smoke test.
 
